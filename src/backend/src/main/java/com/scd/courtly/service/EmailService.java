@@ -24,6 +24,9 @@ public class EmailService {
     @Value("${spring.mail.username}")
     private String fromAddress;
 
+    @Value("${app.frontend-url:http://localhost:5501}")
+    private String frontendUrl;
+
     private static final Map<String, String[]> TYPE_META = Map.ofEntries(
         Map.entry("NEW_REGISTRATION",  new String[]{"#10b981", "🎉"}),
         Map.entry("BOOKING_MADE",      new String[]{"#6366f1", "📅"}),
@@ -161,7 +164,7 @@ public class EmailService {
             "<p class='notif-title'>" + escapeHtml(title) + "</p>" +
             "<p class='notif-msg'>" + escapeHtml(message) + "</p>" +
             "<hr class='divider'>" +
-            "<div class='cta'><a href='http://localhost:5500/dashboard.html'>Open Courtly →</a></div>" +
+            "<div class='cta'><a href='" + escapeHtml(frontendUrl.replaceAll("/+$", "")) + "/login'>Open Courtly →</a></div>" +
             "</div>" +
             "<div class='footer'>You're receiving this because you have an active Courtly account.<br>" +
             "&copy; 2026 Courtly &mdash; All rights reserved.</div>" +

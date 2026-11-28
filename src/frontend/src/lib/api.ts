@@ -6,7 +6,8 @@ import type {
   RatingSubmission, VerificationRecord,
 } from './contracts'
 
-export const API_BASE = 'http://localhost:8081'
+// Set VITE_API_BASE at build time for production (e.g. https://courtly-api.up.railway.app)
+export const API_BASE = (import.meta.env.VITE_API_BASE ?? 'http://localhost:8081').replace(/\/+$/, '')
 export const SESSION_EXPIRED = 'courtly:session-expired'
 
 type ApiPath = `/api/${string}`

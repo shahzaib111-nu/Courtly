@@ -1,0 +1,7 @@
+# Never bake real keys or local data into the image
+src/main/resources/secrets.yml
+target/
+database/
+uploads/
+backups/
+*.log

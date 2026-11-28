@@ -284,6 +284,51 @@ Deliberate differences: IDs are strings (e.g. `PLR001`, `FAC-001`, UUIDs) rather
 
 **Database:** the spec does not require a specific DBMS (the ERD uses standard SQL types). The project uses H2 in file mode, so no database server needs to be installed. Switching to MySQL would only need the MySQL driver and a datasource URL, but the seed file (`data.sql`) uses H2's `MERGE ... KEY(...)` syntax and would need rewriting.
 
+## Deployment (Railway + Vercel)
+
+The backend keeps its H2 database, uploads and backups on disk, so it needs a host with a
+persistent volume. The frontend is a static Vite build.
+
+**Backend on Railway**
+
+1. New Project → Deploy from GitHub repo → set **Root Directory** to `src/backend`.
+   Railway builds `src/backend/Dockerfile`.
+2. Add a **Volume** mounted at `/data`. The app runs from `/data`, so `database/`, `uploads/`
+   and `backups/` live there and survive restarts and redeploys.
+3. Settings → Networking → **Generate Domain** (e.g. `courtly-api.up.railway.app`).
+4. Variables (`secrets.yml` is git-ignored and never deployed, so set them here):
+
+| Variable | Value |
+|---|---|
+| `STRIPE_SECRET_KEY`, `STRIPE_PUBLIC_KEY` | Stripe test keys |
+| `JWT_SECRET` | 32+ random characters |
+| `APP_ADMIN_PASSWORD` | admin password (email stays `admin.playfair@gmail.com`) |
+| `UPLOADS_ENCRYPTION_KEY` | same key as local if you copy the database over |
+| `MAIL_PASSWORD` | Gmail app password |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` (and `GITHUB_*`) | OAuth2 apps |
+| `BACKUP_PASSWORD` | optional, encrypts backups |
+| `FRONTEND_URL` | `https://<your-app>.vercel.app` (links in e-mails) |
+| `CORS_ALLOWED_ORIGINS`, `OAUTH2_ALLOWED_REDIRECT_ORIGINS` | `https://<your-app>.vercel.app` |
+
+`PORT` is provided by Railway. The image already sets `H2_CONSOLE_ENABLED=false`,
+`SHOW_SQL=false` and `INCLUDE_STACKTRACE=never`. `COURTLY_DB_URL` overrides the database URL.
+
+**Frontend on Vercel**
+
+1. Add New Project → import the repo → **Root Directory** `src/frontend` (framework: Vite).
+2. Environment variable `VITE_API_BASE=https://<backend>.up.railway.app` (no trailing slash),
+   then deploy. `vercel.json` sends every route to `index.html` so page refreshes work
+   (`public/_redirects` does the same on Netlify).
+
+**After both are live**
+
+- Google Cloud Console → your OAuth client: add redirect URI
+  `https://<backend>.up.railway.app/login/oauth2/code/google` and JavaScript origin
+  `https://<your-app>.vercel.app` (GitHub: callback `.../login/oauth2/code/github`).
+- If you change the Vercel URL, update `VITE_API_BASE`/the three URL variables and redeploy.
+
+Locally nothing changes: without these variables the defaults are `localhost:8081` and `localhost:5501`.
+
 ## Exception Handling
 
 - All API errors use a consistent JSON response: `timestamp`, `status`, `error`, `message`, and `path`.
