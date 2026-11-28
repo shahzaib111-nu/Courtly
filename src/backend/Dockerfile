@@ -15,7 +15,8 @@ COPY --from=build /build/target/courtly-0.0.1-SNAPSHOT.jar app.jar
 # The database (./database), uploads (./uploads) and backups (./backups) are relative paths,
 # so running from /data puts all of them on the mounted volume and they survive restarts.
 WORKDIR /data
-VOLUME /data
+# No VOLUME line: Railway rejects it. Attach a Railway Volume at /data instead
+# (with plain Docker, use: docker run -v courtly-data:/data ...).
 ENV H2_CONSOLE_ENABLED=false \
     SHOW_SQL=false \
     INCLUDE_STACKTRACE=never \
