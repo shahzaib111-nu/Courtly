@@ -29,8 +29,8 @@ function AuthLayout({ children, wide = false }: { children: ReactNode; wide?: bo
   return (
     <main className={wide ? 'auth-layout auth-layout--wide' : 'auth-layout'}>
       <aside className="auth-aside">
-        <img className="auth-photo" src="/images/tennis-court-portrait-941.webp" alt="" decoding="async"
-          srcSet="/images/tennis-court-portrait-640.webp 640w, /images/tennis-court-portrait-941.webp 941w" sizes="(max-width: 760px) 1px, 44vw"
+        <img className="auth-photo" src="/images/tennis-player-1024.webp" alt="" decoding="async"
+          srcSet="/images/tennis-player-640.webp 640w, /images/tennis-player-1024.webp 1024w" sizes="(max-width: 760px) 1px, 44vw"
           onError={event => { event.currentTarget.hidden = true }} />
         <div className="auth-aside-inner">
           <Brand />

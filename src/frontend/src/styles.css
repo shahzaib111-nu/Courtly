@@ -180,7 +180,7 @@ h1, h2, h3, .brand, .auth-tagline { font-family: var(--font-display); }
 
 .auth-layout { min-height: 100vh; display: grid; grid-template-columns: minmax(260px, 44%) minmax(390px, 1fr); background: #fbfdf9; }
 .auth-aside { position: sticky; top: 0; height: 100vh; min-height: 440px; isolation: isolate; color: #fff; background: #1a3123; overflow: hidden; }
-.auth-photo { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -2; object-fit: cover; object-position: center 26%; }
+.auth-photo { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -2; object-fit: cover; object-position: center 47%; }
 .auth-photo[hidden] { display: none; }
 .auth-aside::before { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, #0a1b13aa, #091a1210 30%, #091a1210 60%, #081910d9); }
 .auth-aside-inner { display: flex; flex-direction: column; justify-content: space-between; height: 100%; padding: clamp(24px, 4.6vw, 68px); }
