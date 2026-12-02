@@ -108,6 +108,15 @@ class OwnershipTest extends IntegrationTest {
         }
 
         @Test
+        @DisplayName("cannot read someone else's match history or ratings")
+        void historyOfOthers() throws Exception {
+            for (String url : new String[]{"/api/matches/player/{id}", "/api/ratings/player/{id}"}) {
+                mockMvc.perform(get(url, victim.getUserID()).header("Authorization", tokenFor(attacker)))
+                    .andExpect(status().isForbidden());
+            }
+        }
+
+        @Test
         @DisplayName("cannot cancel someone else's booking")
         void cancelOthers() throws Exception {
             mockMvc.perform(put("/api/bookings/{id}/cancel", victimBooking.getBookingID()).header("Authorization", tokenFor(attacker)))

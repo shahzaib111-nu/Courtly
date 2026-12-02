@@ -85,12 +85,14 @@ class FacilityRatingControllerTest extends IntegrationTest {
     }
 
     @Test
-    @DisplayName("GET /average/{courtID} and /all are public")
+    @DisplayName("GET /average/{courtID} is public, /all is for admins only")
     void publicEndpoints() throws Exception {
         mockMvc.perform(get("/api/ratings/average/{id}", TestData.TENNIS_COURT_1))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.average", both(greaterThanOrEqualTo(0.0)).and(lessThanOrEqualTo(5.0))));
-        mockMvc.perform(get("/api/ratings/all"))
+        mockMvc.perform(get("/api/ratings/all")).andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/ratings/all").header("Authorization", tokenFor(player))).andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/ratings/all").header("Authorization", adminToken()))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$", hasSize(greaterThanOrEqualTo(10))));
     }

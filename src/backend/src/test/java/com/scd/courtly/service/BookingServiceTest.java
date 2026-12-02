@@ -236,6 +236,32 @@ class BookingServiceTest {
                 .hasMessage("Court is not available for booking");
         }
 
+        @ParameterizedTest(name = "rejects {0}, which is not one of the court's slots")
+        @CsvSource({"03:00-04:00", "10:30-11:00", "10:30-11:30", "15:00-14:00", "22:00-23:00"})
+        void slotNotOffered(String slot) {
+            assertThatThrownBy(() -> service.createBooking(PLAYER, COURT, weekday, slot))
+                .hasMessageContaining("does not offer that time slot");
+        }
+
+        @Test
+        @DisplayName("rejects a slot inside a scheduled maintenance window")
+        void scheduledMaintenance() {
+            LocalDate day = LocalDate.parse(weekday);
+            court.setMaintenanceFrom(day.atTime(9, 0));
+            court.setMaintenanceTo(day.atTime(12, 0));
+            assertThatThrownBy(() -> service.createBooking(PLAYER, COURT, weekday, "10:00-11:00"))
+                .hasMessageContaining("under maintenance");
+            assertThatCode(() -> service.createBooking(PLAYER, COURT, weekday, "12:00-13:00")).doesNotThrowAnyException();
+        }
+
+        @Test
+        @DisplayName("cancelling a cancelled booking again is rejected")
+        void cancelTwice() {
+            when(bookingRepository.findById("B1")).thenReturn(Optional.of(
+                Fixtures.booking("B1", PLAYER, COURT, weekday, "10:00-11:00", "CANCELLED")));
+            assertThatThrownBy(() -> service.cancelBooking("B1")).hasMessageContaining("already cancelled");
+        }
+
         @Test
         @DisplayName("rejects a slot that is already booked")
         void doubleBooking() {

@@ -26,7 +26,7 @@ class SecurityAccessTest extends IntegrationTest {
         @ParameterizedTest(name = "GET {0} → 200")
         @ValueSource(strings = {
             "/api/courts", "/api/courts/sport-types", "/api/courts/" + TestData.TENNIS_COURT_1,
-            "/api/ratings/all", "/api/ratings/average/" + TestData.TENNIS_COURT_1,
+            "/api/ratings/average/" + TestData.TENNIS_COURT_1,
             "/api/auth/oauth2/providers", "/actuator/health"})
         void anonymousAllowed(String url) throws Exception {
             mockMvc.perform(get(url)).andExpect(status().isOk());

@@ -47,6 +47,7 @@ public class MatchResultController {
     /** GET /api/matches/player/{playerID} */
     @GetMapping("/player/{playerID}")
     public List<MatchResult> playerHistory(@PathVariable String playerID) {
+        guard.requireSelfOrAdmin(playerID);
         return matchResultService.getPlayerHistory(playerID);
     }
 

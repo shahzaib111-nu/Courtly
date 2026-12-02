@@ -33,6 +33,7 @@ public class FacilityRatingController {
     /** GET /api/ratings/player/{playerID} */
     @GetMapping("/player/{playerID}")
     public List<FacilityRating> playerRatings(@PathVariable String playerID) {
+        guard.requireSelfOrAdmin(playerID);
         return ratingService.getPlayerRatings(playerID);
     }
 
@@ -50,6 +51,7 @@ public class FacilityRatingController {
 
     /** GET /api/ratings/all — admin: all ratings newest-first */
     @GetMapping("/all")
+    @PreAuthorize("hasRole('ADMIN')")
     public List<FacilityRating> all() {
         return ratingService.getAllRatings();
     }

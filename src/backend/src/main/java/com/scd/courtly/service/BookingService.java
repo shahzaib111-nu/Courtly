@@ -54,21 +54,7 @@ public class BookingService {
             boolean isPeak = isSlotPeak(court, ts);
             double  price  = calculatePrice(court, ts, date);
 
-            // Block slots that overlap with a scheduled maintenance window.
-            // Uses interval overlap: slot overlaps window if slotEnd > maintFrom AND slotStart < maintTo
-            boolean maintenanceBlocked = false;
-            if (court.getMaintenanceFrom() != null) {
-                try {
-                    LocalDateTime slotStart = LocalDate.parse(date)
-                            .atTime(LocalTime.parse(raw.get("startTime")));
-                    LocalDateTime slotEnd = LocalDate.parse(date)
-                            .atTime(LocalTime.parse(raw.get("endTime")));
-                    boolean overlapsStart = slotEnd.isAfter(court.getMaintenanceFrom());
-                    boolean overlapsEnd   = court.getMaintenanceTo() == null
-                            || slotStart.isBefore(court.getMaintenanceTo());
-                    maintenanceBlocked = overlapsStart && overlapsEnd;
-                } catch (Exception ignored) {}
-            }
+            boolean maintenanceBlocked = isUnderMaintenance(court, date, ts);
 
             Map<String, Object> slot = new LinkedHashMap<>();
             slot.put("courtID",   courtID);
@@ -134,6 +120,14 @@ public class BookingService {
         if (bookingRepository.existsByCourtIDAndBookingDateAndTimeSlotAndStatusNot(
                 courtID, date, timeSlot, "CANCELLED"))
             throw new RuntimeException("This slot is already booked. Please choose another time.");
+
+        // Only the court's own slots can be booked; a made-up time could overlap someone else's booking.
+        boolean offered = courtService.generateTimeSlots(court).stream()
+                .anyMatch(s -> timeSlot.equals(s.get("startTime") + "-" + s.get("endTime")));
+        if (!offered)
+            throw new RuntimeException("This court does not offer that time slot. Please choose a listed slot.");
+        if (isUnderMaintenance(court, date, timeSlot))
+            throw new RuntimeException("The court is under maintenance at that time. Please choose another slot.");
 
         int newStart = parseTime(timeSlot.split("-")[0].trim());
         int newEnd   = parseTime(timeSlot.split("-")[1].trim());
@@ -232,6 +226,8 @@ public class BookingService {
                 .orElseThrow(() -> new RuntimeException("Booking not found"));
         if ("COMPLETED".equals(b.getStatus()))
             throw new RuntimeException("Cannot cancel a completed booking");
+        if ("CANCELLED".equals(b.getStatus()))
+            throw new RuntimeException("This booking is already cancelled");
         b.setStatus("CANCELLED");
         b.setClosedAt(LocalDateTime.now());
         Booking saved = bookingRepository.save(b);
@@ -334,6 +330,21 @@ public class BookingService {
     }
 
     // ── Helpers ─────────────────────────────────────────────────────────────
+
+    /** A slot is blocked if it overlaps the court's scheduled maintenance window. */
+    private static boolean isUnderMaintenance(Court court, String date, String timeSlot) {
+        if (court.getMaintenanceFrom() == null) return false;
+        try {
+            String[] parts = timeSlot.split("-");
+            LocalDateTime start = LocalDate.parse(date).atTime(LocalTime.parse(parts[0].trim()));
+            LocalDateTime end   = LocalDate.parse(date).atTime(LocalTime.parse(parts[1].trim()));
+            if (!end.isAfter(start)) end = end.plusDays(1);   // slot that runs past midnight
+            return end.isAfter(court.getMaintenanceFrom())
+                    && (court.getMaintenanceTo() == null || start.isBefore(court.getMaintenanceTo()));
+        } catch (Exception e) {
+            return false;
+        }
+    }
 
     private String resolvePlayerName(String playerID) {
         return playerRepository.findById(playerID)
