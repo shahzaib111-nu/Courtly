@@ -107,7 +107,8 @@ class NotificationControllerTest extends IntegrationTest {
             .andExpect(jsonPath("$.counts.QUEUED", greaterThanOrEqualTo(1)))
             .andExpect(jsonPath("$.entries[0].title").value("Queued one"))
             .andExpect(jsonPath("$.entries[0].status").value("QUEUED"))
-            .andExpect(jsonPath("$.entries[0].attempts").value(1));
+            // Sending starts after the commit, and this test's transaction is rolled back
+            .andExpect(jsonPath("$.entries[0].attempts").value(0));
 
         mockMvc.perform(get("/api/notifications/delivery-log").header("Authorization", tokenFor(player)))
             .andExpect(status().isForbidden());

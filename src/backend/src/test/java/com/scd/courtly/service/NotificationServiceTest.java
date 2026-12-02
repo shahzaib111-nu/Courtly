@@ -22,6 +22,11 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
 
+import org.springframework.core.task.SyncTaskExecutor;
+import org.springframework.core.task.TaskExecutor;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
+
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
@@ -42,6 +47,7 @@ class NotificationServiceTest {
     @Mock EmailService emailService;
     @Mock NotificationDeliveryRepository deliveryRepository;
     @Spy AdminAccount adminAccount = new AdminAccount("admin.playfair@gmail.com", "Admin123");
+    @Spy TaskExecutor applicationTaskExecutor = new SyncTaskExecutor();   // run "background" sends inline
     @InjectMocks NotificationService service;
 
     @BeforeEach
@@ -73,6 +79,20 @@ class NotificationServiceTest {
         void emailsAdmin() {
             service.create(NotificationService.ADMIN_USER_ID, "LOW_RATING", "T", "M");
             verify(emailService).sendNotificationEmail("admin.playfair@gmail.com", "LOW_RATING", "T", "M");
+        }
+
+        @Test
+        @DisplayName("inside a transaction, the e-mail is only sent after the commit")
+        void emailsAfterCommit() {
+            TransactionSynchronizationManager.initSynchronization();
+            try {
+                service.create(NotificationService.ADMIN_USER_ID, "LOW_RATING", "T", "M");
+                verifyNoInteractions(emailService);
+                TransactionSynchronizationManager.getSynchronizations().forEach(TransactionSynchronization::afterCommit);
+                verify(emailService).sendNotificationEmail("admin.playfair@gmail.com", "LOW_RATING", "T", "M");
+            } finally {
+                TransactionSynchronizationManager.clearSynchronization();
+            }
         }
 
         @Test

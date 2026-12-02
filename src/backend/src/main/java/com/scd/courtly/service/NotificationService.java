@@ -1,5 +1,8 @@
 package com.scd.courtly.service;
 
+import org.springframework.core.task.TaskExecutor;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import com.scd.courtly.model.Notification;
 import com.scd.courtly.model.NotificationDelivery;
 import com.scd.courtly.repository.NotificationDeliveryRepository;
@@ -34,6 +37,7 @@ public class NotificationService {
     private final EmailService           emailService;
     private final AdminAccount           adminAccount;
     private final NotificationDeliveryRepository deliveryRepository;
+    private final TaskExecutor           applicationTaskExecutor;
 
     public Notification create(String userId, String type, String title, String message) {
         Notification n = new Notification();
@@ -44,7 +48,7 @@ public class NotificationService {
         n.setRead(false);
         Notification saved = notificationRepository.save(n);
 
-        // FR-43: log the e-mail and try to send it now; a failure is queued for retry.
+        // FR-43: log the e-mail and send it in the background; a failure is queued for retry.
         NotificationDelivery d = new NotificationDelivery();
         d.setNotificationID(saved.getNotificationID());
         d.setUserId(userId);
@@ -52,9 +56,26 @@ public class NotificationService {
         d.setTitle(title);
         d.setMessage(message);
         d.setStatus(NotificationDelivery.QUEUED);
-        attemptDelivery(d);
+        // If the server stops before the background send, the scheduled retry picks it up.
+        d.setNextAttemptAt(LocalDateTime.now().plusMinutes(RETRY_DELAY_MINUTES));
+        NotificationDelivery queued = deliveryRepository.save(d);
+        afterCommit(() -> applicationTaskExecutor.execute(() -> attemptDelivery(queued)));
 
         return saved;
+    }
+
+    /** A slow mail server must never hold up the request or keep its transaction open. */
+    private static void afterCommit(Runnable action) {
+        if (!TransactionSynchronizationManager.isSynchronizationActive()) {
+            action.run();
+            return;
+        }
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                action.run();
+            }
+        });
     }
 
     /**

@@ -27,6 +27,9 @@ public class EmailService {
     @Value("${app.frontend-url:http://localhost:5501}")
     private String frontendUrl;
 
+    @Value("${app.mail.enabled:true}")
+    private boolean mailEnabled = true;
+
     private static final Map<String, String[]> TYPE_META = Map.ofEntries(
         Map.entry("NEW_REGISTRATION",  new String[]{"#10b981", "🎉"}),
         Map.entry("BOOKING_MADE",      new String[]{"#6366f1", "📅"}),
@@ -49,6 +52,7 @@ public class EmailService {
      * @return true if sent successfully, false otherwise
      */
     public boolean sendNotificationEmail(String toEmail, String type, String title, String message) {
+        if (!mailEnabled) return false;
         if (!domainHasMxRecord(toEmail)) {
             log.debug("Email skipped for {} — no mail server on domain", toEmail);
             return false;
@@ -76,6 +80,7 @@ public class EmailService {
     }
 
     public boolean sendOtpEmail(String toEmail, String otp) {
+        if (!mailEnabled) return false;
         if (!domainHasMxRecord(toEmail)) {
             log.debug("OTP email skipped for {} — no mail server on domain", toEmail);
             return false;
