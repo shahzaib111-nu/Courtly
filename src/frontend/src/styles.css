@@ -302,7 +302,7 @@ h1, h2, h3, .brand, .auth-tagline { font-family: var(--font-display); }
   .slot-table td:nth-child(3) { grid-column: 1; }
   .auth-layout { display: block; }
   .auth-aside { height: 145px; min-height: 0; position: relative; }
-  .auth-photo { object-position: center 33%; }
+  .auth-photo { object-position: center 22%; }
   .auth-aside-inner { justify-content: end; padding: 13px 20px; }
   .auth-aside-inner > .brand { display: none; }
   .auth-aside-copy .eyebrow { display: none; }
